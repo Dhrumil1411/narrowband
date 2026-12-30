@@ -67,7 +67,9 @@ export function formatReport(options: {
   includeDryRun?: boolean;
 }): string {
   const logPath = options.logPath ?? getDefaultLogPath();
-  if (!existsSync(logPath)) {
+  const rotatedPath = `${logPath}.1`;
+  const paths = [rotatedPath, logPath].filter((p) => existsSync(p));
+  if (paths.length === 0) {
     return `No savings log found at ${logPath}. Run narrowband with an MCP server first.`;
   }
 
@@ -78,7 +80,7 @@ export function formatReport(options: {
   const cutoffMs = parseSinceMs(options.since);
   const price = options.pricePerMillion ?? 3.0;
   const turnsPerDay = options.turnsPerDay ?? 50;
-  const lines = readFileSync(logPath, "utf8").split(/\r?\n/).filter(Boolean);
+  const lines = paths.flatMap((p) => readFileSync(p, "utf8").split(/\r?\n/).filter(Boolean));
 
   const byServer = new Map<string, { before: number; after: number; calls: number }>();
   const latestList = new Map<string, { before: number; after: number }>();

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { formatReport } from "../src/log.js";
 import { wrapServers, unwrapServers, type ServerMap } from "../src/wrap.js";
 
 const cli = resolve(import.meta.dirname, "../dist/cli.js");
@@ -158,5 +159,31 @@ describe("wrap --remote", () => {
     expect(map.r.command).toBe("npx");
     unwrapServers(map);
     expect(map.r).toEqual(original);
+  });
+});
+
+describe("report rotated log", () => {
+  it("reads savings.jsonl.1 before savings.jsonl and works when either is missing", () => {
+    const base = join(dir, "rotated-savings.jsonl");
+    const rotated = `${base}.1`;
+    const now = new Date().toISOString();
+    writeFileSync(
+      rotated,
+      JSON.stringify({ ts: now, server: "fs", method: "tools/list", tool: null, before: 1000, after: 400 }) + "\n"
+    );
+
+    const onlyRotated = JSON.parse(formatReport({ logPath: base, json: true }));
+    expect(onlyRotated.totalBefore).toBe(1000);
+    expect(onlyRotated.totalAfter).toBe(400);
+
+    writeFileSync(
+      base,
+      JSON.stringify({ ts: now, server: "fs", method: "tools/list", tool: null, before: 800, after: 200 }) + "\n"
+    );
+    const both = JSON.parse(formatReport({ logPath: base, json: true }));
+    expect(both.totalBefore).toBe(1800);
+    expect(both.totalAfter).toBe(600);
+    expect(both.perTurnBefore).toBe(800);
+    expect(both.perTurnAfter).toBe(200);
   });
 });
