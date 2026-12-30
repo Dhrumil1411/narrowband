@@ -19,38 +19,47 @@ export const DEFAULT_BOUND_EXCLUDE = [
   "get_file_contents",
 ];
 
-const ToolBudgetSchema = z.object({
-  maxResponseTokens: z.number().int().min(0).optional(),
-});
+const ToolBudgetSchema = z
+  .object({
+    maxResponseTokens: z.number().int().min(0).optional(),
+  })
+  .strict();
 
-const ServerConfigSchema = z.object({
-  allow: z.array(z.string()).optional(),
-  deny: z.array(z.string()).optional(),
-  maxResponseTokens: z.number().int().min(0).optional(),
-  descMaxChars: z.number().int().min(1).optional(),
-  slim: z.boolean().optional(),
-  bound: z.boolean().optional(),
-  boundExclude: z.array(z.string()).optional(),
-  keepOutputSchema: z.boolean().optional(),
-  lazy: z.boolean().optional(),
-  tools: z.record(z.string(), ToolBudgetSchema).optional(),
-});
+const ServerConfigSchema = z
+  .object({
+    allow: z.array(z.string()).optional(),
+    deny: z.array(z.string()).optional(),
+    maxResponseTokens: z.number().int().min(0).optional(),
+    descMaxChars: z.number().int().min(1).optional(),
+    slim: z.boolean().optional(),
+    bound: z.boolean().optional(),
+    boundExclude: z.array(z.string()).optional(),
+    keepOutputSchema: z.boolean().optional(),
+    lazy: z.boolean().optional(),
+    tools: z.record(z.string(), ToolBudgetSchema).optional(),
+  })
+  .strict();
 
-const DefaultsSchema = z.object({
-  maxResponseTokens: z.number().int().min(0).default(2000),
-  descMaxChars: z.number().int().min(1).default(160),
-  slim: z.boolean().default(true),
-  bound: z.boolean().default(true),
-  boundExclude: z.array(z.string()).default([...DEFAULT_BOUND_EXCLUDE]),
-  keepOutputSchema: z.boolean().default(false),
-  lazy: z.boolean().default(false),
-});
+const DefaultsSchema = z
+  .object({
+    maxResponseTokens: z.number().int().min(0).default(2000),
+    descMaxChars: z.number().int().min(1).default(160),
+    slim: z.boolean().default(true),
+    bound: z.boolean().default(true),
+    boundExclude: z.array(z.string()).default([...DEFAULT_BOUND_EXCLUDE]),
+    keepOutputSchema: z.boolean().default(false),
+    lazy: z.boolean().default(false),
+  })
+  .strict();
 
-export const NarrowbandConfigSchema = z.object({
-  defaults: DefaultsSchema.prefault({}),
-  servers: z.record(z.string(), ServerConfigSchema).default({}),
-  profiles: z.record(z.string(), z.record(z.string(), ServerConfigSchema)).default({}),
-});
+export const NarrowbandConfigSchema = z
+  .object({
+    $schema: z.string().optional(),
+    defaults: DefaultsSchema.prefault({}),
+    servers: z.record(z.string(), ServerConfigSchema).default({}),
+    profiles: z.record(z.string(), z.record(z.string(), ServerConfigSchema)).default({}),
+  })
+  .strict();
 
 export type ToolBudgetConfig = z.infer<typeof ToolBudgetSchema>;
 export type ServerConfig = z.infer<typeof ServerConfigSchema>;

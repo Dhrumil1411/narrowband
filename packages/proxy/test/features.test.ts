@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadConfig } from "../src/config.js";
 import { wrapServers, unwrapServers, type ServerMap } from "../src/wrap.js";
 
 const cli = resolve(import.meta.dirname, "../dist/cli.js");
@@ -158,5 +159,21 @@ describe("wrap --remote", () => {
     expect(map.r.command).toBe("npx");
     unwrapServers(map);
     expect(map.r).toEqual(original);
+  });
+});
+
+describe("config strictness", () => {
+  it("rejects misspelled keys in defaults and servers while allowing $schema", () => {
+    const valid = join(dir, "valid-schema.json");
+    writeFileSync(valid, JSON.stringify({ $schema: "https://example.com/schema.json", defaults: { slim: true } }));
+    expect(loadConfig(valid).defaults.slim).toBe(true);
+
+    const badDefaults = join(dir, "bad-defaults.json");
+    writeFileSync(badDefaults, JSON.stringify({ defaults: { slimm: true } }));
+    expect(() => loadConfig(badDefaults)).toThrow(/defaults/);
+
+    const badServer = join(dir, "bad-server.json");
+    writeFileSync(badServer, JSON.stringify({ servers: { fs: { denny: ["delete_file"] } } }));
+    expect(() => loadConfig(badServer)).toThrow(/servers\.fs/);
   });
 });
